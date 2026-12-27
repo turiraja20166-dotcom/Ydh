@@ -1,0 +1,20 @@
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: |
+          mkdir -p src/main/java/test src/main/resources
+          echo '<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>test</groupId><artifactId>GravityFix</artifactId><version>1</version><properties><maven.compiler.release>21</maven.compiler.release></properties><repositories><repository><id>paper</id><url>https://repo.papermc.io/repository/maven-public/</url></repository></repositories><dependencies><dependency><groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId><version>1.21.11-R0.1-SNAPSHOT</version><scope>provided</scope></dependency></dependencies><build><plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin></plugins></build></project>' > pom.xml
+          echo 'package test; import org.bukkit.*; import org.bukkit.entity.*; import org.bukkit.attribute.*; import org.bukkit.plugin.java.*; public class Fix extends JavaPlugin { public void onEnable(){ Bukkit.getScheduler().runTaskTimer(this,()->{for(Player p:Bukkit.getOnlinePlayers()){AttributeInstance g=p.getAttribute(Attribute.GRAVITY),s=p.getAttribute(Attribute.MOVEMENT_SPEED); if(g!=null&&g.getBaseValue()!=0.08)g.setBaseValue(0.08); if(s!=null&&s.getBaseValue()!=0.1)s.setBaseValue(0.1);}},1,20);}}' > src/main/java/test/Fix.java
+          printf "name: GravityFix\nversion: '1.0'\nmain: test.Fix\napi-version: '1.21'\n" > src/main/resources/plugin.yml
+      - run: mvn -B package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GravityFix
+          path: target/*.jar
